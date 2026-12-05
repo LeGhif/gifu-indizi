@@ -1,0 +1,303 @@
+---
+// ──────────────────────────────────────────────────────────────
+//  CONFIGURAZIONE: cambia qui domanda, risposte accettate e testi
+// ──────────────────────────────────────────────────────────────
+const domanda =
+  'Come si chiama l’effetto per cui si ricordano meglio i compiti interrotti o rimasti incompleti rispetto a quelli portati a termine?';
+
+// Una risposta è corretta se, scritta in minuscolo e senza accenti,
+// CONTIENE una di queste parole.
+const risposteAccettate = ['zeigarnik', 'zeigarnic', 'zeigarnick'];
+
+const suggerimento =
+  'Psicologa russa, anni ’20: osservò che i camerieri ricordavano gli ordini non ancora pagati, ma li dimenticavano appena saldati.';
+
+const tentativiPerIlSuggerimento = 2;
+---
+
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Laboratorio di Babbo Natale – Terminale di Gifu</title>
+  </head>
+  <body>
+    <canvas id="neve" aria-hidden="true"></canvas>
+
+    <main class="terminale">
+      <header class="barra">
+        <span class="pallino r"></span><span class="pallino y"></span><span class="pallino g"></span>
+        <span class="titolo">gifu@laboratorio-babbo-natale:~$</span>
+      </header>
+
+      <!-- ───────────── FASE 1: il cancello ───────────── -->
+      <section id="cancello" class="schermo">
+        <p class="dim">// ACCESSO RISERVATO – SISTEMA DI SICUREZZA RIATTIVATO</p>
+        <h1>🔒 Terminale di Gifu</h1>
+        <p>
+          Ciao, sono Gifu, l’elfo nerd. Ho analizzato tutto e ho trovato degli indizi, ma li ho
+          chiusi qui dentro: il Grinch potrebbe leggere.
+        </p>
+        <p>
+          Per sbloccarli devi dimostrare di essere una vera <strong>dottoressa in psicologia</strong>.
+        </p>
+
+        <div class="domanda">
+          <span class="etichetta">DOMANDA DI VERIFICA</span>
+          <p>{domanda}</p>
+        </div>
+
+        <form id="modulo" autocomplete="off">
+          <label for="risposta">&gt; risposta:</label>
+          <input id="risposta" type="text" spellcheck="false" autocapitalize="off" autofocus />
+          <button type="submit">Invia</button>
+        </form>
+
+        <p id="esito" class="esito" role="status"></p>
+        <p id="aiuto" class="aiuto" hidden>💡 {suggerimento}</p>
+      </section>
+
+      <!-- ───────────── FASE 2: gli indizi ───────────── -->
+      <section id="indizi" class="schermo" hidden>
+        <p class="ok">// ACCESSO CONCESSO – benvenuta, dottoressa 🎓</p>
+        <h1>📂 Indizi di Gifu</h1>
+        <p class="dim">
+          Ho ricostruito la traiettoria del sacco con un modello matematico di discutibile
+          funzionalità. Ecco cosa ne è uscito:
+        </p>
+
+        <ul class="lista">
+          <li><span class="chiave">INDIZIO 1</span> I regali sono stati spostati <strong>due volte</strong>.</li>
+          <li><span class="chiave">INDIZIO 2</span> Primo spostamento alle <strong>21:00</strong>, secondo alle <strong>21:30</strong>.</li>
+          <li><span class="chiave">INDIZIO 3</span> Sono gli orari in cui il sistema di sicurezza è stato <strong>interrotto</strong>: bastava <strong>staccare la presa</strong>.</li>
+          <li><span class="chiave">INDIZIO 4</span> Ho sentito il Grinch dire: <em>«Mettili nel posto più ovvio, non cercheranno mai lì.»</em></li>
+          <li><span class="chiave">NOTA</span> Ho ricontrollato: <strong>i miei calcoli erano giusti</strong>. Quindi forse i regali non sono dove pensiamo.</li>
+        </ul>
+
+        <details class="registro">
+          <summary>📜 Leggi la mia testimonianza completa</summary>
+          <blockquote>
+            <p>
+              Ho analizzato la situazione, ricostruito la traiettoria del sacco e applicato un
+              modello matematico di discutibile funzionalità. Dopo diversi calcoli, due errori di
+              sistema e una breve discussione con una sedia, sono giunto a una conclusione.
+            </p>
+            <p>
+              I regali sono stati spostati due volte: la prima alle 21:00 e la seconda alle 21:30.
+              O almeno questi sono gli orari in cui il sistema di sicurezza che avevo applicato è
+              stato interrotto.
+            </p>
+            <p>
+              A dire il vero, il sistema era piuttosto sofisticato: bastava staccare la presa. Una
+              soluzione tecnologicamente discutibile, ma non divaghiamo.
+            </p>
+            <p>
+              Ho anche sentito dire il Grinch: «Mettili nel posto più ovvio, non cercheranno mai
+              lì». Una strategia alquanto stupida a parer mio, anche se devo riconoscere che sta
+              funzionando. O forse sono io che ho dimenticato dove li avevo messi nei miei calcoli.
+              No, aspetta, i calcoli erano giusti.
+            </p>
+            <footer>— Gifu, elfo nerd</footer>
+          </blockquote>
+        </details>
+
+        <p class="dim fine">// fine trasmissione. Buona fortuna, e non dire niente a Babbo Natale. 🎅</p>
+      </section>
+    </main>
+
+    <script define:vars={{ risposteAccettate, tentativiPerIlSuggerimento }}>
+      const normalizza = (s) =>
+        s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+
+      const modulo = document.getElementById('modulo');
+      const campo = document.getElementById('risposta');
+      const esito = document.getElementById('esito');
+      const aiuto = document.getElementById('aiuto');
+      const cancello = document.getElementById('cancello');
+      const indizi = document.getElementById('indizi');
+      let errori = 0;
+
+      modulo.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const r = normalizza(campo.value);
+        if (!r) return;
+
+        if (risposteAccettate.some((ok) => r.includes(ok))) {
+          cancello.hidden = true;
+          indizi.hidden = false;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          errori++;
+          esito.textContent = '✖ ACCESSO NEGATO. Risposta errata, riprova.';
+          modulo.classList.remove('scuoti');
+          void modulo.offsetWidth; // riavvia l'animazione
+          modulo.classList.add('scuoti');
+          campo.select();
+          if (errori >= tentativiPerIlSuggerimento) aiuto.hidden = false;
+        }
+      });
+    </script>
+
+    <script>
+      // Neve che cade sullo sfondo
+      const c = document.getElementById('neve') as HTMLCanvasElement;
+      const ctx = c.getContext('2d')!;
+      let w = 0, h = 0;
+      const fiocchi = Array.from({ length: 90 }, () => ({
+        x: Math.random(), y: Math.random(),
+        r: Math.random() * 2 + 0.8, v: Math.random() * 0.0012 + 0.0006,
+      }));
+      const ridimensiona = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
+      addEventListener('resize', ridimensiona);
+      ridimensiona();
+      (function frame() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        for (const f of fiocchi) {
+          f.y += f.v; if (f.y > 1) { f.y = 0; f.x = Math.random(); }
+          ctx.beginPath(); ctx.arc(f.x * w, f.y * h, f.r, 0, 6.283); ctx.fill();
+        }
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --sfondo: #07120c;
+    --pannello: #0d1f15;
+    --verde: #3ddc84;
+    --verde-scuro: #1f7a4a;
+    --rosso: #ff5c5c;
+    --oro: #ffd166;
+    --testo: #cfeadb;
+    --dim: #6f9a82;
+    --mono: ui-monospace, 'Cascadia Code', 'Fira Code', Consolas, Menlo, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #11301f, var(--sfondo) 60%);
+    color: var(--testo);
+    font-family: var(--mono);
+    line-height: 1.6;
+    display: grid;
+    place-items: start center;
+    padding: 1.2rem;
+  }
+
+  #neve { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+  .terminale {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 760px);
+    margin-top: 2vh;
+    background: var(--pannello);
+    border: 1px solid var(--verde-scuro);
+    border-radius: 14px;
+    box-shadow: 0 0 40px rgba(61, 220, 132, 0.15);
+    overflow: hidden;
+  }
+
+  .barra {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .7rem 1rem;
+    background: #091a11;
+    border-bottom: 1px solid var(--verde-scuro);
+    font-size: .85rem;
+  }
+  .pallino { width: 12px; height: 12px; border-radius: 50%; }
+  .r { background: #ff5f56; } .y { background: #ffbd2e; } .g { background: #27c93f; }
+  .titolo { margin-left: .6rem; color: var(--dim); }
+
+  .schermo { padding: clamp(1.2rem, 4vw, 2.2rem); }
+  [hidden] { display: none !important; }
+
+  h1 { font-size: clamp(1.5rem, 5vw, 2rem); color: var(--verde); margin: .3rem 0 1rem; }
+  p { margin: 0 0 1rem; }
+  strong { color: var(--oro); }
+  .dim { color: var(--dim); }
+  .ok { color: var(--verde); }
+  .fine { margin-top: 1.5rem; font-size: .85rem; }
+
+  .domanda {
+    margin: 1.5rem 0;
+    padding: 1rem 1.2rem;
+    border-left: 4px solid var(--oro);
+    background: rgba(255, 209, 102, 0.07);
+    border-radius: 0 8px 8px 0;
+  }
+  .domanda p { margin: .4rem 0 0; font-size: 1.1rem; }
+  .etichetta { font-size: .75rem; letter-spacing: .12em; color: var(--oro); }
+
+  form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  label { color: var(--verde); }
+  input {
+    flex: 1 1 200px;
+    padding: .7rem .9rem;
+    background: #06110b;
+    color: var(--testo);
+    border: 1px solid var(--verde-scuro);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 1rem;
+  }
+  input:focus { outline: 2px solid var(--verde); }
+  button {
+    padding: .7rem 1.4rem;
+    background: var(--verde);
+    color: #04140b;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(1.1); }
+
+  .esito { margin: 1rem 0 0; color: var(--rosso); min-height: 1.6em; }
+  .aiuto { color: var(--oro); font-size: .95rem; }
+
+  .scuoti { animation: scuoti .4s; }
+  @keyframes scuoti {
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+
+  .lista { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: .8rem; }
+  .lista li {
+    padding: .9rem 1rem;
+    background: rgba(61, 220, 132, 0.06);
+    border: 1px solid var(--verde-scuro);
+    border-radius: 10px;
+  }
+  .chiave {
+    display: inline-block;
+    margin-right: .6rem;
+    padding: .05rem .5rem;
+    background: var(--verde);
+    color: #04140b;
+    border-radius: 5px;
+    font-size: .75rem;
+    font-weight: 700;
+  }
+
+  .registro { margin-top: 1.5rem; }
+  .registro summary { cursor: pointer; color: var(--verde); }
+  blockquote {
+    margin: 1rem 0 0;
+    padding: 1rem 1.2rem;
+    border-left: 3px solid var(--verde-scuro);
+    color: var(--dim);
+    font-size: .95rem;
+  }
+  blockquote footer { margin-top: .5rem; color: var(--verde); }
+</style>
